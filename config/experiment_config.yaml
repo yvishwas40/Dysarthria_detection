@@ -1,0 +1,253 @@
+# Experiment Configuration for Dysarthria Detection
+# Journal Extension - Active Learning Framework
+
+# ============================================================
+# DATA CONFIGURATION
+# ============================================================
+data:
+  kaggle:
+    name: "Kaggle Dysarthria Dataset"
+    csv_path: "data_with_path.csv"
+    cache_path: "features/features_kaggle.pkl"
+  
+  torgo:
+    name: "TORGO Dataset"
+    path: "data/torgo/raw"
+    cache_path: "features/features_torgo.pkl"
+  
+  ua_speech:
+    name: "UA-Speech Dataset"
+    path: "data/ua_speech/raw"
+    cache_path: "features/features_ua.pkl"
+
+# ============================================================
+# DATA SPLITS
+# ============================================================
+splits:
+  train_test_ratio: 0.8
+  test_size: 0.2
+  labeled_ratio: 0.3
+  unlabeled_ratio: 0.7
+  random_seed: 42
+  stratify: true
+  group_by_speaker: true
+
+# ============================================================
+# PREPROCESSING
+# ============================================================
+preprocessing:
+  sample_rate: 16000
+  mono: true
+  normalize: true
+  trim_silence: true
+  top_db: 20
+  max_duration: 20.0  # seconds
+  min_duration: 0.1   # seconds
+
+# ============================================================
+# FEATURE EXTRACTION
+# ============================================================
+features:
+  acoustic:
+    n_mfcc: 13
+    n_chroma: 12
+    n_spectral_contrast: 7
+    include_delta: false
+    include_delta_delta: false
+    n_fft: 2048
+    hop_length: 512
+  
+  wav2vec:
+    model_name: "facebook/wav2vec2-base"
+    pooling: "mean"
+    hidden_size: 768
+    device: "cuda"  # or "cpu"
+  
+  hybrid:
+    use_acoustic: true
+    use_wav2vec: true
+    expected_dim: 801  # 33 + 768
+
+# ============================================================
+# MODEL CONFIGURATIONS
+# ============================================================
+models:
+  random_forest:
+    n_estimators: 200
+    max_depth: null
+    min_samples_split: 2
+    min_samples_leaf: 1
+    random_state: 42
+    n_jobs: -1
+  
+  xgboost:
+    n_estimators: 300
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+    n_jobs: -1
+    use_label_encoder: false
+    eval_metric: "logloss"
+  
+  svm:
+    kernel: "rbf"
+    C: 1.0
+    gamma: "scale"
+    probability: true
+    random_state: 42
+  
+  ann:
+    hidden_layers: [128, 64]
+    activation: "relu"
+    solver: "adam"
+    dropout: 0.3
+    learning_rate: 0.001
+    max_iter: 500
+    random_state: 42
+    early_stopping: true
+    validation_fraction: 0.1
+  
+  logistic_regression:
+    penalty: "l2"
+    C: 1.0
+    max_iter: 500
+    random_state: 42
+    n_jobs: -1
+  
+  knn:
+    n_neighbors: 7
+    weights: "uniform"
+    metric: "euclidean"
+    n_jobs: -1
+
+# ============================================================
+# ACTIVE LEARNING
+# ============================================================
+active_learning:
+  n_iterations: 25
+  batch_size: 25
+  batch_percentage: 0.02  # 2-5% of unlabeled pool
+  
+  strategies:
+    - entropy
+    - least_confidence
+    - margin
+    - random
+  
+  stopping_criteria:
+    max_iterations: 25
+    convergence_threshold: 0.001  # ΔF1 < 0.001
+    min_unlabeled: 10
+
+# ============================================================
+# EXPERIMENTS
+# ============================================================
+experiments:
+  # Baseline experiments
+  baseline:
+    data_fractions: [1.0, 0.3]  # 100%, 30%
+    models: ["random_forest", "xgboost", "ann", "svm", "logistic_regression", "knn"]
+  
+  # Active learning experiments
+  active_learning:
+    models: ["random_forest", "xgboost", "ann"]
+    strategies: ["entropy", "least_confidence", "margin", "random"]
+    n_iterations: 25
+    batch_size: 25
+  
+  # Cross-dataset experiments
+  cross_dataset:
+    train_dataset: "kaggle"
+    test_datasets: ["kaggle", "torgo", "ua_speech"]
+    strategies: ["random", "entropy"]
+  
+  # Ablation experiments
+  ablation:
+    feature_configs:
+      - name: "acoustic_only"
+        use_acoustic: true
+        use_wav2vec: false
+      - name: "wav2vec_only"
+        use_acoustic: false
+        use_wav2vec: true
+      - name: "hybrid"
+        use_acoustic: true
+        use_wav2vec: true
+    
+    al_configs:
+      - name: "no_al"
+        use_al: false
+      - name: "random_al"
+        use_al: true
+        strategy: "random"
+      - name: "entropy_al"
+        use_al: true
+        strategy: "entropy"
+  
+  # Statistical validation
+  statistical:
+    n_seeds: 5
+    seeds: [42, 123, 456, 789, 1011]
+    significance_level: 0.05
+    tests: ["ttest_rel", "wilcoxon"]
+
+# ============================================================
+# EVALUATION
+# ============================================================
+evaluation:
+  metrics:
+    - accuracy
+    - precision
+    - recall
+    - f1_score
+    - roc_auc
+  
+  average: "macro"  # for multi-class metrics
+  
+  confusion_matrix:
+    normalize: false
+    labels: ["Non-Dysarthric", "Dysarthric"]
+
+# ============================================================
+# LOGGING
+# ============================================================
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  log_dir: "results/logs"
+  console: true
+  file: true
+
+# ============================================================
+# VISUALIZATION
+# ============================================================
+visualization:
+  dpi: 300
+  figure_size: [10, 6]
+  style: "seaborn-v0_8-darkgrid"
+  save_format: "png"
+  
+  colors:
+    entropy: "#1f77b4"
+    least_confidence: "#ff7f0e"
+    margin: "#2ca02c"
+    random: "#d62728"
+
+# ============================================================
+# REPRODUCIBILITY
+# ============================================================
+reproducibility:
+  set_seed: true
+  deterministic: true
+  benchmark: false
+
+# ============================================================
+# COMPUTATIONAL
+# ============================================================
+computational:
+  n_jobs: -1  # Use all CPU cores
+  device: "cuda"  # or "cpu"
+  batch_processing: true
+  cache_features: true

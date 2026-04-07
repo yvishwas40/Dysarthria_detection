@@ -1,0 +1,16 @@
+# Derived from Dysarthria_Detection_using_Active_Learning_The_Final.ipynb
+# (third-party only; stdlib: os, re, pickle, etc. omitted)
+
+kagglehub
+librosa
+soundfile
+pandas
+numpy
+torch
+transformers
+matplotlib
+scikit-learn
+scipy
+xgboost
+datasets
+tqdm
