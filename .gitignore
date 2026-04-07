@@ -107,3 +107,4 @@ htmlcov/
 !features_torgo.pkl
 !best_baseline_model.joblib
 !data_with_path.csv
+features.pkl
